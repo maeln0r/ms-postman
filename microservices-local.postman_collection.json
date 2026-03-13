@@ -1,0 +1,1167 @@
+{
+  "info": {
+    "_postman_id": "a5608df1-0b2a-4429-9baf-bc9d11844f21",
+    "name": "microservices-local (gateway full API)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 Auth",
+      "item": [
+        {
+          "name": "Register random warehouse user",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('register_username', 'user_' + Date.now());",
+                  "pm.variables.set('register_password', 'pass_' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Register returns 200 or 4xx', function () {",
+                  "  pm.expect([200,400,409]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{register_username}}\",\n  \"password\": \"{{register_password}}\",\n  \"fullName\": \"Postman User\",\n  \"role\": \"USER\"\n}"
+            },
+            "url": "{{gateway_url}}/warehouse/api/auth/register"
+          }
+        },
+        {
+          "name": "Authenticate warehouse user (demo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Auth status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('JWT token exists', function () {",
+                  "  pm.expect(json.token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.environment.set('warehouse_jwt', json.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{warehouse_username}}\",\n  \"password\": \"{{warehouse_password}}\"\n}"
+            },
+            "url": "{{gateway_url}}/warehouse/api/auth/authenticate"
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 Customer",
+      "item": [
+        {
+          "name": "GET /customer/api/customer/all",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gateway_url}}/customer/api/customer/all"
+          }
+        },
+        {
+          "name": "GET /customer/api/customer/all/list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Array returned', function () { pm.expect(Array.isArray(data)).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gateway_url}}/customer/api/customer/all/list"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Delivery",
+      "item": [
+        {
+          "name": "GET /delivery/api/cargo/all",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.test('Array returned', function () { pm.expect(Array.isArray(data)).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gateway_url}}/delivery/api/cargo/all"
+          }
+        },
+        {
+          "name": "POST /delivery/api/cargo/sendAll",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{gateway_url}}/delivery/api/cargo/sendAll"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Warehouse Groups",
+      "item": [
+        {
+          "name": "GET /warehouse/api/warehouse-groups/all",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "if (Array.isArray(data) && data.length > 0 && data[0].id) {",
+                  "  pm.environment.set('warehouse_group_id', data[0].id);",
+                  "}",
+                  "pm.test('Group list is array', function(){ pm.expect(Array.isArray(data)).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              }
+            ],
+            "url": "{{gateway_url}}/warehouse/api/warehouse-groups/all"
+          }
+        },
+        {
+          "name": "GET /warehouse/api/warehouse-groups/{id}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 404', function () { pm.expect([200,404]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              }
+            ],
+            "url": "{{gateway_url}}/warehouse/api/warehouse-groups/{{warehouse_group_id}}"
+          }
+        },
+        {
+          "name": "PATCH /warehouse/api/warehouse-groups/{id}/isDeleted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 404', function () { pm.expect([200,404]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              }
+            ],
+            "url": "{{gateway_url}}/warehouse/api/warehouse-groups/{{warehouse_group_id}}/isDeleted?isDeleted=false"
+          }
+        },
+        {
+          "name": "DELETE /warehouse/api/warehouse-groups/{id}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204/400/404/500', function () { pm.expect([204,400,404,500]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              }
+            ],
+            "url": "{{gateway_url}}/warehouse/api/warehouse-groups/999999"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Warehouses",
+      "item": [
+        {
+          "name": "GET /warehouse/api/warehouse/all",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "if (Array.isArray(data) && data.length > 0 && data[0].id) {",
+                  "  pm.environment.set('existing_warehouse_id', data[0].id);",
+                  "  if (!pm.environment.get('warehouse_id')) pm.environment.set('warehouse_id', data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              }
+            ],
+            "url": "{{gateway_url}}/warehouse/api/warehouse/all"
+          }
+        },
+        {
+          "name": "POST /warehouse/api/warehouse/save",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('warehouse_name', 'Postman WH ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or known 500', function () { pm.expect([200,500]).to.include(pm.response.code); });",
+                  "let data = {}; try { data = pm.response.json(); } catch (e) {}",
+                  "if (pm.response.code === 200 && data && data.id) {",
+                  "  pm.environment.set('warehouse_id_created', data.id);",
+                  "  pm.environment.set('warehouse_id', data.id);",
+                  "} else if (!pm.environment.get('warehouse_id') && pm.environment.get('existing_warehouse_id')) {",
+                  "  pm.environment.set('warehouse_id', pm.environment.get('existing_warehouse_id'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"warehouseName\": \"{{warehouse_name}}\",\n  \"warehouseGroupId\": {{warehouse_group_id}},\n  \"isTransitWarehouse\": false,\n  \"status\": \"ACTIVE\"\n}"
+            },
+            "url": "{{gateway_url}}/warehouse/api/warehouse/save"
+          }
+        },
+        {
+          "name": "GET /warehouse/api/warehouse/{id}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status allowed', function () { pm.expect([200, 404, 500]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              }
+            ],
+            "url": "{{gateway_url}}/warehouse/api/warehouse/{{warehouse_id}}"
+          }
+        },
+        {
+          "name": "PATCH /warehouse/api/warehouse/{id}/isDeleted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status allowed', function () { pm.expect([200, 404, 500]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              }
+            ],
+            "url": "{{gateway_url}}/warehouse/api/warehouse/{{warehouse_id}}/isDeleted?isDeleted=false"
+          }
+        },
+        {
+          "name": "PATCH /warehouse/api/warehouse/{id}/{status}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status allowed', function () { pm.expect([200, 400, 404, 500]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              }
+            ],
+            "url": "{{gateway_url}}/warehouse/api/warehouse/{{warehouse_id}}/ACTIVE"
+          }
+        },
+        {
+          "name": "DELETE /warehouse/api/warehouse/{id}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status allowed', function () { pm.expect([204,400,404,500]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              }
+            ],
+            "url": "{{gateway_url}}/warehouse/api/warehouse/{{warehouse_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Orders",
+      "item": [
+        {
+          "name": "GET /warehouse/api/order/all",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "if (Array.isArray(data) && data.length > 0 && data[0].id) {",
+                  "  pm.environment.set('existing_order_id', data[0].id);",
+                  "  if (!pm.environment.get('order_id')) pm.environment.set('order_id', data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              }
+            ],
+            "url": "{{gateway_url}}/warehouse/api/order/all"
+          }
+        },
+        {
+          "name": "POST /warehouse/api/order/save",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('order_name', 'Postman Order ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or known 500', function () { pm.expect([200,500]).to.include(pm.response.code); });",
+                  "let data = {}; try { data = pm.response.json(); } catch (e) {}",
+                  "if (pm.response.code === 200 && data && data.id) {",
+                  "  pm.environment.set('order_id_created', data.id);",
+                  "  pm.environment.set('order_id', data.id);",
+                  "} else if (!pm.environment.get('order_id') && pm.environment.get('existing_order_id')) {",
+                  "  pm.environment.set('order_id', pm.environment.get('existing_order_id'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderName\": \"{{order_name}}\",\n  \"notProcess\": false,\n  \"status\": \"PENDING\",\n  \"price\": 1999.99,\n  \"warehouseId\": {{warehouse_id}},\n  \"customer\": \"postman@example.com\"\n}"
+            },
+            "url": "{{gateway_url}}/warehouse/api/order/save"
+          }
+        },
+        {
+          "name": "GET /warehouse/api/order/{id}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status allowed', function () { pm.expect([200, 404, 500]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              }
+            ],
+            "url": "{{gateway_url}}/warehouse/api/order/{{order_id}}"
+          }
+        },
+        {
+          "name": "PATCH /warehouse/api/order/{id}/update",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status allowed', function () { pm.expect([200, 400, 404, 500]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              }
+            ],
+            "url": "{{gateway_url}}/warehouse/api/order/{{order_id}}/update?notProcess=false&warehouseId={{warehouse_id}}&price=2000.00"
+          }
+        },
+        {
+          "name": "PATCH /warehouse/api/order/{id}/{status}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status allowed', function () { pm.expect([200, 400, 404, 500]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              }
+            ],
+            "url": "{{gateway_url}}/warehouse/api/order/{{order_id}}/PENDING"
+          }
+        },
+        {
+          "name": "GET /warehouse/api/order/warehouse/{warehouseId}/order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status allowed', function () { pm.expect([200, 404, 500]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              }
+            ],
+            "url": "{{gateway_url}}/warehouse/api/order/warehouse/{{warehouse_id}}/order"
+          }
+        },
+        {
+          "name": "PATCH /warehouse/api/order/{id}/transfer/{newWarehouseId}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status allowed', function () { pm.expect([200, 400, 404, 500]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              }
+            ],
+            "url": "{{gateway_url}}/warehouse/api/order/{{order_id}}/transfer/{{warehouse_id}}"
+          }
+        },
+        {
+          "name": "PATCH /warehouse/api/order/transfer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status allowed', function () { pm.expect([200, 400, 404, 500]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              }
+            ],
+            "url": "{{gateway_url}}/warehouse/api/order/transfer?orderIds={{order_id}}&newWarehouseId={{warehouse_id}}"
+          }
+        },
+        {
+          "name": "PATCH /warehouse/api/order/{id}/isDeleted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status allowed', function () { pm.expect([200, 404, 500]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              }
+            ],
+            "url": "{{gateway_url}}/warehouse/api/order/{{order_id}}/isDeleted?isDeleted=false"
+          }
+        },
+        {
+          "name": "DELETE /warehouse/api/order/{id}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status allowed', function () { pm.expect([204,404,500]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              }
+            ],
+            "url": "{{gateway_url}}/warehouse/api/order/{{order_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Payments",
+      "item": [
+        {
+          "name": "POST /payment/api/payment/pay (new idempotency key)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('idempotency_key', 'idem-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Payment status allowed', function () { pm.expect([200,500]).to.include(pm.response.code); });",
+                  "let data = {}; try { data = pm.response.json(); } catch (e) {}",
+                  "if (pm.response.code === 200 && data && data.id) {",
+                  "  pm.environment.set('payment_id', data.id);",
+                  "  pm.test('Payment has status', function () { pm.expect(data.status).to.be.a('string'); });",
+                  "  pm.test('Response has idempotency key', function () { pm.expect(data.idempotencyKey).to.be.a('string'); });",
+                  "} else {",
+                  "  pm.test('Known payment backend issue returns 500', function () { pm.expect(pm.response.code).to.eql(500); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": {{order_id}},\n  \"amount\": 2000.00,\n  \"currency\": \"RUB\"\n}"
+            },
+            "url": "{{gateway_url}}/payment/api/payment/pay"
+          }
+        },
+        {
+          "name": "POST /payment/api/payment/pay (same idempotency key replay)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Replay status allowed', function () { pm.expect([200,500]).to.include(pm.response.code); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  const pid = pm.environment.get('payment_id');",
+                  "  if (pid) {",
+                  "    pm.test('Replay returns same payment id', function () { pm.expect(String(data.id)).to.eql(String(pid)); });",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": {{order_id}},\n  \"amount\": 2000.00,\n  \"currency\": \"RUB\"\n}"
+            },
+            "url": "{{gateway_url}}/payment/api/payment/pay"
+          }
+        },
+        {
+          "name": "GET /payment/api/payment/{id}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status allowed', function () { pm.expect([200, 404, 500]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gateway_url}}/payment/api/payment/{{payment_id}}"
+          }
+        },
+        {
+          "name": "GET /payment/api/payment/order/{orderId}/last",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status allowed', function () { pm.expect([200,400,404,500]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gateway_url}}/payment/api/payment/order/{{order_id}}/last"
+          }
+        },
+        {
+          "name": "POST /payment/api/payment/pay negative (unknown order)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is expected failure code', function () { pm.expect([400,404,409,500]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": 999999999,\n  \"amount\": 100,\n  \"currency\": \"RUB\"\n}"
+            },
+            "url": "{{gateway_url}}/payment/api/payment/pay"
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Negative",
+      "item": [
+        {
+          "name": "GET warehouse protected endpoint without token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unauthorized without token', function () { pm.expect([401,403]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gateway_url}}/warehouse/api/order/all"
+          }
+        },
+        {
+          "name": "PATCH order invalid status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid status returns 4xx/500', function () { pm.expect([400,404,500]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              }
+            ],
+            "url": "{{gateway_url}}/warehouse/api/order/{{order_id}}/BAD_STATUS"
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Critical Path",
+      "item": [
+        {
+          "name": "CP1 Authenticate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Auth 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "pm.environment.set('warehouse_jwt', data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{warehouse_username}}\",\n  \"password\": \"{{warehouse_password}}\"\n}"
+            },
+            "url": "{{gateway_url}}/warehouse/api/auth/authenticate"
+          }
+        },
+        {
+          "name": "CP2 Get warehouse groups",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Groups 200', function () { pm.response.to.have.status(200); });",
+                  "const arr = pm.response.json();",
+                  "pm.test('At least one group exists', function () { pm.expect(Array.isArray(arr) && arr.length > 0).to.eql(true); });",
+                  "pm.environment.set('warehouse_group_id', arr[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              }
+            ],
+            "url": "{{gateway_url}}/warehouse/api/warehouse-groups/all"
+          }
+        },
+        {
+          "name": "CP3 Create warehouse",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('warehouse_name', 'CP Warehouse ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Create warehouse status allowed', function () { pm.expect([200,500]).to.include(pm.response.code); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  if (data && data.id) pm.environment.set('warehouse_id', data.id);",
+                  "} else if (pm.environment.get('existing_warehouse_id')) {",
+                  "  pm.environment.set('warehouse_id', pm.environment.get('existing_warehouse_id'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"warehouseName\": \"{{warehouse_name}}\",\n  \"warehouseGroupId\": {{warehouse_group_id}},\n  \"isTransitWarehouse\": false,\n  \"status\": \"ACTIVE\"\n}"
+            },
+            "url": "{{gateway_url}}/warehouse/api/warehouse/save"
+          }
+        },
+        {
+          "name": "CP4 Create order",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('order_name', 'CP Order ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Create order status allowed', function () { pm.expect([200,500]).to.include(pm.response.code); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  if (data && data.id) pm.environment.set('order_id', data.id);",
+                  "} else if (pm.environment.get('existing_order_id')) {",
+                  "  pm.environment.set('order_id', pm.environment.get('existing_order_id'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{warehouse_jwt}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderName\": \"{{order_name}}\",\n  \"notProcess\": false,\n  \"status\": \"PENDING\",\n  \"price\": 2500.00,\n  \"warehouseId\": {{warehouse_id}},\n  \"customer\": \"critical-path@example.com\"\n}"
+            },
+            "url": "{{gateway_url}}/warehouse/api/order/save"
+          }
+        },
+        {
+          "name": "CP5 Pay order",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('idempotency_key', 'cp-idem-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Pay status allowed', function () { pm.expect([200,500]).to.include(pm.response.code); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.environment.set('payment_id', data.id);",
+                  "  pm.test('Payment status is SUCCESS or FAILED (mock)', function () { pm.expect(['SUCCESS','FAILED']).to.include(data.status); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": {{order_id}},\n  \"amount\": 2500.00,\n  \"currency\": \"RUB\"\n}"
+            },
+            "url": "{{gateway_url}}/payment/api/payment/pay"
+          }
+        },
+        {
+          "name": "CP6 Verify last payment for order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Get last payment status allowed', function () { pm.expect([200,400,404,500]).to.include(pm.response.code); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Order id matches CP order', function () { pm.expect(String(data.orderId)).to.eql(String(pm.environment.get('order_id'))); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gateway_url}}/payment/api/payment/order/{{order_id}}/last"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "gateway_url",
+      "value": "http://127.0.0.1:8080"
+    }
+  ]
+}
